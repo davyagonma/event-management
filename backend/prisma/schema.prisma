@@ -1,0 +1,195 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  role          Role      @default(USER)
+  status        Status    @default(ACTIVE)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLogin     DateTime?
+  organizer     Organizer?
+  orders        Order[]
+  refreshTokens RefreshToken[]
+  audits        Audit[]
+
+  @@map("users")
+}
+
+model Organizer {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id])
+  organizationName String
+  info             String?
+  kycStatus        KycStatus @default(PENDING)
+  events           Event[]
+
+  @@map("organizers")
+}
+
+model Event {
+  id           String        @id @default(uuid())
+  organizerId  String
+  organizer    Organizer     @relation(fields: [organizerId], references: [id])
+  title        String
+  description  String?
+  location     String?
+  latitude     Float?
+  longitude    Float?
+  startAt      DateTime
+  endAt        DateTime
+  capacity     Int?
+  status       EventStatus   @default(DRAFT)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  ticketTypes  TicketType[]
+  orders       Order[]
+
+  @@map("events")
+}
+
+model TicketType {
+  id         String      @id @default(uuid())
+  eventId    String
+  event      Event       @relation(fields: [eventId], references: [id])
+  name       String
+  priceCents Int
+  currency   String      @default("USD")
+  quantity   Int
+  saleStart  DateTime
+  saleEnd    DateTime
+  refundable Boolean     @default(false)
+  orderItems OrderItem[]
+
+  @@map("ticket_types")
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id])
+  eventId         String
+  event           Event       @relation(fields: [eventId], references: [id])
+  totalCents      Int
+  currency        String      @default("USD")
+  status          OrderStatus @default(PENDING)
+  paymentProvider String?
+  createdAt       DateTime    @default(now())
+  items           OrderItem[]
+  payments        Payment[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String     @id @default(uuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id])
+  ticketTypeId String
+  ticketType   TicketType @relation(fields: [ticketTypeId], references: [id])
+  quantity     Int
+  priceCents   Int
+  tickets      Ticket[]
+
+  @@map("order_items")
+}
+
+model Payment {
+  id               String   @id @default(uuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id])
+  providerId       String?
+  providerStatus   String?
+  providerPayload  Json?
+  amountCents      Int
+  capturedAt       DateTime?
+
+  @@map("payments")
+}
+
+model Ticket {
+  id          String    @id @default(uuid())
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id])
+  code        String    @unique @default(uuid())
+  qrCodeData  String?
+  redeemedAt  DateTime?
+  status      TicketStatus @default(VALID)
+
+  @@map("tickets")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  tokenHash String
+  expiresAt DateTime
+
+  @@map("refresh_tokens")
+}
+
+model Audit {
+  id         String   @id @default(uuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id])
+  action     String
+  targetType String
+  targetId   String
+  payload    Json?
+  createdAt  DateTime @default(now())
+
+  @@map("audits")
+}
+
+enum Role {
+  USER
+  ORGANIZER
+  ADMIN
+  SUPERADMIN
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  BANNED
+}
+
+enum KycStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+enum TicketStatus {
+  VALID
+  REDEEMED
+  INVALID
+}

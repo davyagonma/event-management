@@ -17,3 +17,4 @@ Notre plateforme est construite sur une architecture robuste et évolutive :
 - **Interface intuitive** : Que vous soyez organisateur ou participant, notre plateforme est conçue pour être simple et agréable à utiliser.
 
 Nous sommes convaincus que cette plateforme deviendra un outil indispensable pour tous vos besoins en matière d'événements.
+
